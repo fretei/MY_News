@@ -1,0 +1,40 @@
+name: Hent nyheter
+
+on:
+  schedule:
+    # Klokkeslett er i UTC: 04:30 UTC = 05:30 norsk vintertid (06:30 sommertid)
+    - cron: "30 4 * * *"
+    # Ekstra oppdatering ettermiddag: 14:30 UTC = 15:30 norsk vintertid
+    - cron: "30 14 * * *"
+  workflow_dispatch:   # gir en "Run workflow"-knapp for å oppdatere når du vil
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hent nyheter og lag siden
+        env:
+          TZ: Europe/Oslo
+        run: python ostfold_nyheter.py --ikke-aapne --ut side/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: side
+      - id: deploy
+        uses: actions/deploy-pages@v4
