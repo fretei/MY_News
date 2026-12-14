@@ -26,19 +26,12 @@ def gnews(q):
     return f"https://news.google.com/rss/search?q={quote(q)}&hl=no&gl=NO&ceid=NO:no"
 
 KILDER = [
-    {"navn": "NRK Østfold",           "url": "https://www.nrk.no/ostfold/toppsaker.rss", "betalt": False},
-    {"navn": "NRK Østfold",           "url": "https://www.nrk.no/ostfold/siste.rss",     "betalt": False},
-    {"navn": "Fredriksstad Blad",     "url": "https://www.f-b.no/rss",                   "betalt": True},
-    {"navn": "Sarpsborg Arbeiderblad","url": "https://www.sa.no/rss",                    "betalt": True},
-    {"navn": "Moss Avis",             "url": "https://www.moss-avis.no/rss",             "betalt": True},
-    {"navn": "Halden Arbeiderblad",   "url": "https://www.ha-halden.no/rss",             "betalt": True},
-    {"navn": "Smaalenenes Avis",      "url": "https://www.smaalenene.no/rss",            "betalt": True},
-    {"navn": "Google Nyheter",        "url": gnews("Østfold"),                           "betalt": False},
-    # Én strøm per by – gir flere saker, også fra gratis kilder (NRK, TV 2, VG, kommunene m.fl.)
-    {"navn": "Google Nyheter",        "url": gnews("Fredrikstad"), "betalt": False, "by": "Fredrikstad"},
-    {"navn": "Google Nyheter",        "url": gnews("Sarpsborg"),   "betalt": False, "by": "Sarpsborg"},
-    {"navn": "Google Nyheter",        "url": gnews("Moss"),        "betalt": False, "by": "Moss"},
-    {"navn": "Google Nyheter",        "url": gnews("Halden"),      "betalt": False, "by": "Halden"},
+    {"navn": "NRK ØSTFOLD",          "url": "https://www.nrk.no/ostfold/siste.rss",        "betalt": False},  
+    {"navn": "NRK VEST"     ,        "url": "https://www.nrk.no/vestland.rss",             "betalt": False},
+    {"navn": "NRK Trønderlag"     ,  "url": "https://www.nrk.no/trondelag/siste.rss",       "betalt": False},
+    {"navn": "BBC UK"     ,          "url": "https://feeds.bbci.co.uk/news/uk/rss.xml",    "betalt": False},  
+    {"navn": "Sveriges RADIO"     ,  "url": "http://api.sr.se/api/rss/group/27511",       "betalt": False},
+    {"navn": "Danmarks RADIO"     ,  "url": "https://www.dr.dk/nyheder/service/feeds/senestenyt",       "betalt": False},  
 ]
 
 # Hvilken by hører avisene til? (brukes til by-filteret)
@@ -63,6 +56,9 @@ def finn_by(kilde, tittel, ingress, navn):
         if by.lower() in tekst_:
             return by
     return "Østfold ellers"
+
+# Sett til True hvis du vil ha by-knappene (Alle / Fredrikstad / ...) øverst på siden
+VIS_BYKNAPPER = False
 
 UA = "Mozilla/5.0 (Ostfold-nyheter personlig RSS-leser)"
 UT = Path(__file__).with_name("nyheter.html")
@@ -171,7 +167,9 @@ def bygg_side(saker, feil, timer):
     byer = "".join(
         f'<button class="by" data-by="{e(b)}" aria-pressed="{"true" if b == "Alle" else "false"}">{e(b)}'
         f'<small>{len(saker) if b == "Alle" else sum(s["by"] == b for s in saker)}</small></button>'
-        for b in BY_VALG)
+        for b in BY_VALG + sorted({k["by"] for k in KILDER if k.get("by") and k["by"] not in BY_VALG}))
+    if not VIS_BYKNAPPER:
+        byer = ""
     kilder = "".join(f'<button class="chip" data-k="{e(k)}" aria-pressed="true">{e(k)}</button>'
                      for k in sorted({s["kilde"] for s in saker}))
     feil_html = ""
@@ -179,7 +177,7 @@ def bygg_side(saker, feil, timer):
         feil_html = (f"<details class='feil'><summary>{len(feil)} kilde(r) svarte ikke</summary><ul>"
                      + "".join(f"<li>{e(k)} – {e(f)}</li>" for k, f in feil) + "</ul></details>")
     return (MAL.replace("__LISTE__", "\n".join(liste))
-               .replace("__BYER__", byer).replace("__KILDER__", kilder)
+               .replace("__BYER__", byer).replace("__BYSKJUL__", "" if VIS_BYKNAPPER else " hidden").replace("__KILDER__", kilder)
                .replace("__ANTALL__", str(len(saker)))
                .replace("__OPPDATERT__", datetime.now().strftime("%d.%m.%Y kl. %H:%M"))
                .replace("__TIMER__", str(timer)).replace("__FEIL__", feil_html))
@@ -222,7 +220,7 @@ article p{margin:6px 0 0;color:var(--dim);font-size:15px}
 <header>
   <h1>Østfold-nyheter</h1>
   <div class="meta">Oppdatert __OPPDATERT__ · siste __TIMER__ timer · <span id="antall">__ANTALL__ saker</span></div>
-  <div class="byer js-only" id="byer">__BYER__</div>
+  <div class="byer js-only" id="byer"__BYSKJUL__>__BYER__</div>
   <div class="verktoy js-only">
     <input type="search" id="sok" placeholder="Søk i titler og ingresser …">
     <label class="gratis js-only"><input type="checkbox" id="gratis"> Bare gratis kilder</label>
@@ -240,7 +238,7 @@ __LISTE__
     document.documentElement.className="js";
     var store={get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
                set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-    var valgtBy=store.get("valgtBy","Alle"), skjult={};
+    var valgtBy=document.querySelector(".by")?store.get("valgtBy","Alle"):"Alle", skjult={};
     try{JSON.parse(store.get("skjulteKilder","[]")).forEach(function(k){skjult[k]=1})}catch(e){}
     var arts=[].slice.call(document.querySelectorAll("article")),
         dager=[].slice.call(document.querySelectorAll(".dag")),
