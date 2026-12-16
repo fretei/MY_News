@@ -28,11 +28,18 @@ def gnews(q):
 KILDER = [
     {"navn": "NRK ØSTFOLD",          "url": "https://www.nrk.no/ostfold/siste.rss",        "betalt": False},  
     {"navn": "NRK VEST"     ,        "url": "https://www.nrk.no/vestland.rss",             "betalt": False},
-    {"navn": "NRK Trønderlag"     ,  "url": "https://www.nrk.no/trondelag/siste.rss",       "betalt": False},
+    {"navn": "NRK Trønderlag"     ,  "url": "https://www.nrk.no/trondelag/siste.rss",      "betalt": False},
     {"navn": "BBC UK"     ,          "url": "https://feeds.bbci.co.uk/news/uk/rss.xml",    "betalt": False},  
-    {"navn": "Sveriges RADIO"     ,  "url": "http://api.sr.se/api/rss/group/27511",       "betalt": False},
+    {"navn": "Sveriges RADIO"     ,  "url": "http://api.sr.se/api/rss/group/27511",        "betalt": False},
     {"navn": "Danmarks RADIO"     ,  "url": "https://www.dr.dk/nyheder/service/feeds/senestenyt",       "betalt": False},  
+    {"navn": "Flightradar24",        "url": "https://www.flightradar24.com/blog/feed/",                 "betalt": False, "by": "Fly", "timer": 336},
+    {"navn": "Aviation News "     ,  "url": "https://www.aero-news.net/news/rssGENNW.xml",              "betalt": False},
+    {"navn": "OpenAI News "       ,  "url": "https://openai.com/news/rss.xml",                          "betalt": False},
 ]
+
+# TIPS: Kilder som skriver sjelden (blogger o.l.) kan få lengre tidsgrense enn
+# standard 72 timer ved å legge til f.eks. "timer": 336  (= 14 dager), slik:
+# {"navn": "Flightradar24", "url": "https://www.flightradar24.com/blog/feed/", "betalt": False, "by": "Fly", "timer": 336},
 
 # Hvilken by hører avisene til? (brukes til by-filteret)
 AVIS_BY = {
@@ -281,10 +288,12 @@ def main():
     ap.add_argument("--ut", default=str(UT), help="hvor HTML-filen skal lagres")
     a = ap.parse_args()
 
-    grense = datetime.now(timezone.utc) - timedelta(hours=a.timer)
+    naa = datetime.now(timezone.utc)
     alle, feil, sett = [], [], set()
     with ThreadPoolExecutor(8) as pool:
         for kilde, data, err in pool.map(hent, KILDER):
+            # En kilde kan ha egen tidsgrense med "timer": f.eks. 336 = 14 dager
+            grense = naa - timedelta(hours=kilde.get("timer", a.timer))
             if err:
                 feil.append((kilde["navn"], err)); continue
             try:
