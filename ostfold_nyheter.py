@@ -34,7 +34,8 @@ KILDER = [
     {"navn": "Danmarks RADIO"     ,  "url": "https://www.dr.dk/nyheder/service/feeds/senestenyt",       "betalt": False},  
     {"navn": "Flightradar24",        "url": "https://www.flightradar24.com/blog/feed/",                 "betalt": False, "by": "Fly", "timer": 336},
     {"navn": "Aviation News "     ,  "url": "https://www.aero-news.net/news/rssGENNW.xml",              "betalt": False},
-    {"navn": "OpenAI News "       ,  "url": "https://openai.com/news/rss.xml",                          "betalt": False},
+    {"navn": "OpenAI News "       ,  "url": "https://openai.com/news/rss.xml",                          "betalt": False}, 
+    {"navn": "SPACE_X "            ,  "url": "cosmiclog.com/tag/spacex/feedl",                          "betalt": False},
 ]
 
 # TIPS: Kilder som skriver sjelden (blogger o.l.) kan få lengre tidsgrense enn
